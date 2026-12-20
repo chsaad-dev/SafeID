@@ -115,6 +115,15 @@ object ExportAndCompressionEngine {
     }
 
     /**
+     * Losslessly encodes [source] as a PNG byte array (quality 100).
+     */
+    fun encodeBitmapToPng(source: Bitmap): ByteArray {
+        val stream = ByteArrayOutputStream()
+        source.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        return stream.toByteArray()
+    }
+
+    /**
      * Generates a single-page A4 [PdfDocument] with [documentBitmap] scaled proportionally
      * and centered on an A4 page (1240 × 1754 px at 150 DPI).
      */
@@ -158,19 +167,13 @@ object ExportAndCompressionEngine {
     }
 
     /**
-     * Generates a single-page A4 [PdfDocument] centering Front and Back ID cards at 300 DPI equivalent
-     * proportions (1240 × 1754 px A4 canvas, card width 680 px at Y = 260 px and Y = 860 px).
-     * Complies with PRD Section 4.4.
+     * Renders Front and Back ID cards onto a shared A4 canvas (1240 × 1754 px).
      */
-    fun createFrontBackIdCardPdf(
+    private fun drawFrontBackIdCardsOnCanvas(
+        canvas: Canvas,
         frontBitmap: Bitmap,
         backBitmap: Bitmap
-    ): PdfDocument {
-        val pdfDocument = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(A4_WIDTH_PX, A4_HEIGHT_PX, 1).create()
-        val page = pdfDocument.startPage(pageInfo)
-        val canvas = page.canvas
-
+    ) {
         // 1. Pure white background
         canvas.drawColor(Color.WHITE)
 
@@ -197,7 +200,35 @@ object ExportAndCompressionEngine {
         val backRect = RectF(cardX, BACK_CARD_Y_PX, cardX + ID_CARD_WIDTH_PX, BACK_CARD_Y_PX + backHeight)
         canvas.drawBitmap(backBitmap, null, backRect, bitmapPaint)
         canvas.drawRect(backRect, borderPaint)
+    }
 
+    /**
+     * Composes Front and Back ID cards onto a flat A4 [Bitmap] (1240 × 1754 px)
+     * so JPG and PNG exports match the PDF layout exactly.
+     */
+    fun createFrontBackIdCardBitmap(
+        frontBitmap: Bitmap,
+        backBitmap: Bitmap
+    ): Bitmap {
+        val bitmap = Bitmap.createBitmap(A4_WIDTH_PX, A4_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawFrontBackIdCardsOnCanvas(canvas, frontBitmap, backBitmap)
+        return bitmap
+    }
+
+    /**
+     * Generates a single-page A4 [PdfDocument] centering Front and Back ID cards at 300 DPI equivalent
+     * proportions (1240 × 1754 px A4 canvas, card width 680 px at Y = 260 px and Y = 860 px).
+     * Complies with PRD Section 4.4.
+     */
+    fun createFrontBackIdCardPdf(
+        frontBitmap: Bitmap,
+        backBitmap: Bitmap
+    ): PdfDocument {
+        val pdfDocument = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(A4_WIDTH_PX, A4_HEIGHT_PX, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        drawFrontBackIdCardsOnCanvas(page.canvas, frontBitmap, backBitmap)
         pdfDocument.finishPage(page)
         return pdfDocument
     }

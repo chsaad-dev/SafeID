@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — SafeID</title>
+  <style>
+    :root {
+      --bg-primary: #F8F9FA;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #F1F3F5;
+      --border: #E5E7EB;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-tertiary: #9CA3AF;
+      --dot: #16A34A;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #0B0D10;
+        --bg-elevated: #14171D;
+        --bg-subtle: #1C2028;
+        --border: #242933;
+        --text-primary: #F3F4F6;
+        --text-secondary: #9CA3AF;
+        --text-tertiary: #6B7280;
+        --dot: #4ADE80;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      padding: 28px 20px 64px;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; }
+
+    .back-link {
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      margin-bottom: 20px;
+    }
+
+    .back-link:hover { color: var(--text-primary); }
+
+    header { margin-bottom: 24px; }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    section h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    section p {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    section ul {
+      margin-top: 8px;
+      padding-left: 20px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    section li { margin-bottom: 6px; }
+
+    .highlight {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--dot);
+      flex-shrink: 0;
+    }
+
+    footer {
+      margin-top: 28px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    footer a { color: var(--text-secondary); text-decoration: none; }
+    footer a:hover { color: var(--text-primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back-link" href="index.html">&lsaquo; Legal Documents</a>
+
+    <header>
+      <h1>Privacy Policy</h1>
+      <p class="meta">SafeID (com.saaddev.safeid) &bull; SaadDev Labs &bull; Effective Date: December 2026</p>
+    </header>
+
+    <main class="card">
+      <div class="highlight">
+        <span class="dot" aria-hidden="true"></span>
+        <span>All document processing runs 100% on your device. SafeID never uploads your images or PDFs to SaadDev Labs servers.</span>
+      </div>
+
+      <section>
+        <h2>1. On-Device Document Processing</h2>
+        <p>SafeID is designed to help you protect sensitive documents before sharing them. Every document operation is performed strictly inside your device memory and local storage, including:</p>
+        <ul>
+          <li>Manual 4-corner perspective cropping and rotation.</li>
+          <li>Document enhancement filters (Original, Clean Scan, Color Boost).</li>
+          <li>Diagonal text watermarking and localized blur/pixelation masking.</li>
+          <li>On-device OCR detection for sensitive numbers using bundled Google ML Kit models (no image or text leaves your device).</li>
+          <li>PDF, JPG, and PNG generation, multi-page PDF bundling, and passport photo print grid layout.</li>
+        </ul>
+        <p>SaadDev Labs does not operate servers that receive, view, process, or store your documents.</p>
+      </section>
+
+      <section>
+        <h2>2. EXIF &amp; GPS Metadata Stripping</h2>
+        <p>When you open or capture an image, SafeID inspects and strips embedded EXIF metadata (such as GPS coordinates, camera make/model, capture timestamps, and software tags) before producing your exported file, helping reduce unintended location or device exposure when you share the result.</p>
+      </section>
+
+      <section>
+        <h2>3. Temporary Cache &amp; Auto-Delete</h2>
+        <p>While editing, SafeID places temporary working files inside the app's private cache directory (<code>safeid_exports</code>). An <strong>Auto-delete temporary file</strong> toggle is enabled by default on the Export &amp; Share screen so temporary working copies are automatically deleted when you tap Done or leave the session.</p>
+        <p>Files you explicitly choose to save via <strong>Save to Downloads</strong> are written to your device's <code>Downloads/SafeID/</code> folder under your control. Custom watermark presets and theme preferences are stored locally on your device using Android SharedPreferences.</p>
+      </section>
+
+      <section>
+        <h2>4. No Account or Login Required</h2>
+        <p>SafeID does not require account registration, sign-in, email addresses, phone numbers, or cloud backups. We do not collect your name, postal address, government ID numbers, or contact list.</p>
+      </section>
+
+      <section>
+        <h2>5. Permissions Used</h2>
+        <ul>
+          <li><strong>Camera:</strong> Used solely when you tap Take Photo to capture a document or portrait image. Photos are processed locally.</li>
+          <li><strong>Internet &amp; Network State:</strong> Used solely by the Google AdMob SDK to load and display advertisements. Your documents are never transmitted over the network by SafeID.</li>
+        </ul>
+        <p>Photo selection uses the Android system Photo Picker so broad gallery/storage permissions are not required.</p>
+      </section>
+
+      <section>
+        <h2>6. Google AdMob Advertising Disclosure</h2>
+        <p>SafeID is supported by advertisements served through <strong>Google AdMob</strong> (Google Mobile Ads SDK). When your device is online, AdMob may collect and process certain information in accordance with Google's privacy policies, which may include:</p>
+        <ul>
+          <li>Device Advertising ID and app set identifiers.</li>
+          <li>IP address (which may be used to estimate general geographic location).</li>
+          <li>Basic device information, ad interactions, and diagnostic/crash data.</li>
+        </ul>
+        <p>You can manage or reset your Advertising ID and ad personalization settings directly in your Android device settings. Please review Google's Privacy Policy and Advertising Policies for full details on how Google handles advertising data. SafeID does not pass document content, file names, or OCR text to AdMob.</p>
+      </section>
+
+      <section>
+        <h2>7. Children's Privacy</h2>
+        <p>SafeID is a general-purpose document utility not directed to children under the age of 13. SaadDev Labs does not knowingly collect personal information from children.</p>
+      </section>
+
+      <section>
+        <h2>8. Changes to This Policy</h2>
+        <p>We may update this Privacy Policy from time to time to reflect app updates or legal requirements. Updated versions will be published at this page and bundled offline inside the app with a revised effective date.</p>
+      </section>
+
+      <section>
+        <h2>9. Contact</h2>
+        <p>If you have any questions about this Privacy Policy, please contact SaadDev Labs at: <strong>saaddevlabs@gmail.com</strong></p>
+      </section>
+    </main>
+
+    <footer>
+      <span>&copy; 2026 SaadDev Labs</span>
+      <span><a href="terms.html">Terms of Service</a> &bull; <a href="disclaimer.html">Disclaimer</a></span>
+    </footer>
+  </div>
+</body>
+</html>

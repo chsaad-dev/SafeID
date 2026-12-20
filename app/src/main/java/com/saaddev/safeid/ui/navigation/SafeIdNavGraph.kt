@@ -7,11 +7,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.saaddev.safeid.ui.screens.CropAuditScreen
 import com.saaddev.safeid.ui.screens.ExportShareScreen
 import com.saaddev.safeid.ui.screens.HomeScreen
+import com.saaddev.safeid.ui.screens.LegalDocumentScreen
+import com.saaddev.safeid.ui.screens.LegalDocumentType
 import com.saaddev.safeid.ui.screens.MultiPageStudioScreen
 import com.saaddev.safeid.ui.screens.PassportGridScreen
 import com.saaddev.safeid.ui.screens.WatermarkStudioScreen
@@ -63,7 +67,21 @@ fun SafeIdNavGraph(
                 onQuickPresetSelected = { uri, presetLabel, presetText ->
                     viewModel.setSingleDocument(uri, presetLabel, presetText)
                     navController.navigate(Screen.CropAudit.route)
+                },
+                onOpenLegalDocument = { docType ->
+                    navController.navigate(Screen.LegalDocument.createRoute(docType.routeArg))
                 }
+            )
+        }
+
+        composable(
+            route = Screen.LegalDocument.route,
+            arguments = listOf(navArgument("docType") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val docType = LegalDocumentType.fromRouteArg(backStackEntry.arguments?.getString("docType"))
+            LegalDocumentScreen(
+                documentType = docType,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

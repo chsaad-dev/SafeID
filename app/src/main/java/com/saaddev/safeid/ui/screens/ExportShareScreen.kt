@@ -119,11 +119,11 @@ fun ExportShareScreen(
         InterstitialAdManager.load(context)
     }
 
-    // Try loading preview bitmap from exported file if JPG, or fallback to processedBitmap
+    // Try loading preview bitmap from exported file if JPG or PNG, or fallback to processedBitmap
     var previewBitmap by remember { mutableStateOf<Bitmap?>(sessionState.processedBitmap) }
     LaunchedEffect(exportConfig.exportedFileUri) {
         val uri = exportConfig.exportedFileUri ?: return@LaunchedEffect
-        if (exportConfig.format == ExportFormat.JPG) {
+        if (exportConfig.format == ExportFormat.JPG || exportConfig.format == ExportFormat.PNG) {
             withContext(Dispatchers.IO) {
                 try {
                     context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -454,7 +454,7 @@ fun ExportShareScreen(
                             }
 
                             val sizeKb = (exportConfig.exportedFileSizeBytes / 1024f).roundToInt()
-                            val formatLabel = if (exportConfig.format == ExportFormat.PDF) "PDF Document" else "JPG Image"
+                            val formatLabel = exportConfig.format.displayName
                             val layoutExtra = if (sessionState.isFrontBackMode) "  •  A4 2-Sided" else ""
                             Text(
                                 text = "$sizeKb KB  •  $formatLabel$layoutExtra",

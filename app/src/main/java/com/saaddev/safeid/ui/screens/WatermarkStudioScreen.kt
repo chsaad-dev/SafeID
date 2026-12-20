@@ -2,6 +2,13 @@ package com.saaddev.safeid.ui.screens
 
 import android.graphics.Bitmap
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,9 +21,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,8 +35,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -58,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -65,8 +80,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -84,6 +103,7 @@ import com.saaddev.safeid.engine.WatermarkColorPreset
 import com.saaddev.safeid.ui.theme.SafeIdTheme
 import com.saaddev.safeid.ui.viewmodel.SafeIdViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -114,10 +134,29 @@ fun WatermarkStudioScreen(
     onNavigateToExportShare: () -> Unit
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
     val sessionState by viewModel.sessionState.collectAsState()
     val customPresets by viewModel.customPresets.collectAsState()
     val colors = SafeIdTheme.colors
+
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    val isKeyboardOpen = imeBottomPx > 0
+    val watermarkBringIntoViewRequester = remember { BringIntoViewRequester() }
+    var isWatermarkFieldFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isKeyboardOpen, isWatermarkFieldFocused) {
+        if (isKeyboardOpen && isWatermarkFieldFocused) {
+            delay(220)
+            watermarkBringIntoViewRequester.bringIntoView()
+        }
+    }
+
+    val previewCardHeight by animateDpAsState(
+        targetValue = if (isKeyboardOpen) 108.dp else 230.dp,
+        label = "previewCardHeight"
+    )
 
     var activeSide by remember { mutableStateOf(ActiveStudioSide.FRONT) }
     var interactionMode by remember { mutableStateOf(StudioInteractionMode.WATERMARK) }
@@ -286,28 +325,50 @@ fun WatermarkStudioScreen(
             )
             val fullFileName = "$defaultBaseName.${selectedFormat.extension}"
 
-            val exportedFile = if (selectedFormat == ExportFormat.PDF) {
-                val pdfDoc = if (sessionState.isFrontBackMode && finalBack != null) {
-                    ExportAndCompressionEngine.createFrontBackIdCardPdf(finalFront, finalBack)
-                } else {
-                    ExportAndCompressionEngine.createSinglePagePdf(finalFront)
+            val exportedFile = when (selectedFormat) {
+                ExportFormat.PDF -> {
+                    val pdfDoc = if (sessionState.isFrontBackMode && finalBack != null) {
+                        ExportAndCompressionEngine.createFrontBackIdCardPdf(finalFront, finalBack)
+                    } else {
+                        ExportAndCompressionEngine.createSinglePagePdf(finalFront)
+                    }
+                    ExportAndCompressionEngine.savePdfToExportCache(
+                        context,
+                        pdfDoc,
+                        fullFileName
+                    )
                 }
-                ExportAndCompressionEngine.savePdfToExportCache(
-                    context,
-                    pdfDoc,
-                    fullFileName
-                )
-            } else {
-                // JPG image compression
-                val compressionResult = ExportAndCompressionEngine.compressBitmapToTargetKb(
-                    source = finalFront,
-                    targetKb = selectedTargetSize.maxKb
-                )
-                ExportAndCompressionEngine.saveBytesToExportCache(
-                    context,
-                    compressionResult.data,
-                    fullFileName
-                )
+                ExportFormat.JPG -> {
+                    val imageSource = if (sessionState.isFrontBackMode && finalBack != null) {
+                        ExportAndCompressionEngine.createFrontBackIdCardBitmap(finalFront, finalBack)
+                    } else {
+                        finalFront
+                    }
+                    val compressionResult = ExportAndCompressionEngine.compressBitmapToTargetKb(
+                        source = imageSource,
+                        targetKb = selectedTargetSize.maxKb
+                    )
+                    if (imageSource != finalFront) imageSource.recycle()
+                    ExportAndCompressionEngine.saveBytesToExportCache(
+                        context,
+                        compressionResult.data,
+                        fullFileName
+                    )
+                }
+                ExportFormat.PNG -> {
+                    val imageSource = if (sessionState.isFrontBackMode && finalBack != null) {
+                        ExportAndCompressionEngine.createFrontBackIdCardBitmap(finalFront, finalBack)
+                    } else {
+                        finalFront
+                    }
+                    val pngBytes = ExportAndCompressionEngine.encodeBitmapToPng(imageSource)
+                    if (imageSource != finalFront) imageSource.recycle()
+                    ExportAndCompressionEngine.saveBytesToExportCache(
+                        context,
+                        pngBytes,
+                        fullFileName
+                    )
+                }
             }
 
             val fileUri = try {
@@ -454,11 +515,12 @@ fun WatermarkStudioScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        // 2. Pinned Live Preview Card (Fixed height ~230dp, Zero Scroll Blindness)
+        // 2. Pinned Live Preview Card (Compacts smoothly to ~108dp while typing)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height(previewCardHeight)
+                .animateContentSize()
                 .padding(horizontal = 20.dp),
             shape = RoundedCornerShape(16.dp),
             color = colors.bgElevated,
@@ -468,7 +530,7 @@ fun WatermarkStudioScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(10.dp)
+                    .padding(horizontal = 10.dp, vertical = if (isKeyboardOpen) 6.dp else 10.dp)
             ) {
                 // Top row: Segmented mode toggle + Undo button
                 Row(
@@ -638,6 +700,7 @@ fun WatermarkStudioScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -725,8 +788,27 @@ fun WatermarkStudioScreen(
                             selectedPreset = WatermarkPreset.CUSTOM
                         },
                         label = { Text("Watermark Text") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(watermarkBringIntoViewRequester)
+                            .onFocusChanged { focusState ->
+                                isWatermarkFieldFocused = focusState.isFocused
+                                if (focusState.isFocused) {
+                                    coroutineScope.launch {
+                                        delay(220)
+                                        watermarkBringIntoViewRequester.bringIntoView()
+                                    }
+                                }
+                            },
+                        singleLine = false,
+                        maxLines = 2,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Characters,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { focusManager.clearFocus() }
+                        ),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.accentPrimary,
@@ -909,115 +991,105 @@ fun WatermarkStudioScreen(
                         color = colors.textPrimary
                     )
 
-                    // Format Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Format",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textPrimary
-                        )
-
-                        if (sessionState.isFrontBackMode) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = colors.bgSubtle,
-                                border = BorderStroke(1.dp, colors.borderHairline)
-                            ) {
-                                Text(
-                                    text = "PDF • A4 2-Sided",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                        } else {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = colors.bgSubtle,
-                                modifier = Modifier.height(34.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(2.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    listOf(ExportFormat.JPG to "JPG", ExportFormat.PDF to "PDF").forEach { (fmt, label) ->
-                                        val isSelected = selectedFormat == fmt
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .then(
-                                                    if (isSelected) {
-                                                        Modifier
-                                                            .background(colors.bgElevated)
-                                                            .border(1.dp, colors.borderHairline, RoundedCornerShape(6.dp))
-                                                    } else {
-                                                        Modifier.background(Color.Transparent)
-                                                    }
-                                                )
-                                                .clickable { selectedFormat = fmt }
-                                                .padding(horizontal = 12.dp, vertical = 5.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                fontSize = 12.sp,
-                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                color = if (isSelected) colors.textPrimary else colors.textSecondary
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Target File Size Limit: 4 equal-width single-line pills
+                    // Format label & 3-segment selector: PDF | JPG | PNG
                     Text(
-                        text = "Target File Size Limit",
+                        text = "Format",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.bgSubtle)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TargetSize.entries.forEach { sizeOption ->
-                            val isSelected = selectedTargetSize == sizeOption
-                            Surface(
+                        listOf(
+                            ExportFormat.PDF to "PDF",
+                            ExportFormat.JPG to "JPG",
+                            ExportFormat.PNG to "PNG"
+                        ).forEach { (fmt, label) ->
+                            val isSelected = selectedFormat == fmt
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(38.dp)
-                                    .clickable { selectedTargetSize = sizeOption },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) colors.bgElevated else colors.bgSubtle,
-                                border = if (isSelected) {
-                                    BorderStroke(1.5.dp, colors.accentPrimary)
-                                } else {
-                                    BorderStroke(1.dp, colors.borderHairline)
-                                }
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = sizeOption.label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSelected) colors.bgElevated else Color.Transparent)
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier.border(1.dp, colors.borderHairline, RoundedCornerShape(8.dp))
+                                        } else {
+                                            Modifier
+                                        }
                                     )
+                                    .clickable { selectedFormat = fmt },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    if (selectedFormat == ExportFormat.PNG) {
+                        Text(
+                            text = "Lossless PNG (size varies)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = colors.textTertiary
+                        )
+                    } else {
+                        // Target File Size Limit: 4 equal-width single-line pills
+                        Text(
+                            text = "Target File Size Limit",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textSecondary
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            TargetSize.entries.forEach { sizeOption ->
+                                val isSelected = selectedTargetSize == sizeOption
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .clickable { selectedTargetSize = sizeOption },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isSelected) colors.bgElevated else colors.bgSubtle,
+                                    border = if (isSelected) {
+                                        BorderStroke(1.5.dp, colors.accentPrimary)
+                                    } else {
+                                        BorderStroke(1.dp, colors.borderHairline)
+                                    }
+                                ) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = sizeOption.label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (isSelected) colors.textPrimary else colors.textSecondary,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1025,45 +1097,51 @@ fun WatermarkStudioScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(if (isKeyboardOpen) 20.dp else 8.dp))
         }
 
-        // 4. Pinned Bottom CTA Bar (Full-width 52dp, accentPrimary, no extra icons)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            color = Color.Transparent
+        // 4. Pinned Bottom CTA Bar (Hidden while keyboard is open to maximize editing room)
+        AnimatedVisibility(
+            visible = !isKeyboardOpen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
         ) {
-            Button(
-                onClick = { executeSafeExport() },
-                enabled = !isExporting && currentBaseBitmap != null,
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentPrimary,
-                    contentColor = colors.onAccentPrimary,
-                    disabledContainerColor = colors.bgSubtle,
-                    disabledContentColor = colors.textTertiary
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                color = Color.Transparent
             ) {
-                if (isExporting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = colors.onAccentPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(
-                        text = "Generate Safe File",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                Button(
+                    onClick = { executeSafeExport() },
+                    enabled = !isExporting && currentBaseBitmap != null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentPrimary,
+                        contentColor = colors.onAccentPrimary,
+                        disabledContainerColor = colors.bgSubtle,
+                        disabledContentColor = colors.textTertiary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+                ) {
+                    if (isExporting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = colors.onAccentPrimary,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = "Generate Safe File",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }

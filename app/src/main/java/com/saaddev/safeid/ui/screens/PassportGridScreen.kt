@@ -174,7 +174,7 @@ fun PassportGridScreen(
                     paperSize = selectedPaper,
                     copies = selectedCopies,
                     showCutGuides = showCutGuides,
-                    exportAsPdf = (exportFormat == ExportFormat.PDF),
+                    format = exportFormat,
                     baseFileName = defaultBaseName
                 )
 
@@ -545,7 +545,7 @@ fun PassportGridScreen(
                     }
                 }
 
-                // Output Format Selector
+                // Output Format Selector: PDF | JPG | PNG
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "OUTPUT FORMAT",
@@ -563,8 +563,9 @@ fun PassportGridScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val formats = listOf(
-                            ExportFormat.JPG to "JPG (Photo Print)",
-                            ExportFormat.PDF to "PDF (Printable Doc)"
+                            ExportFormat.PDF to "PDF",
+                            ExportFormat.JPG to "JPG",
+                            ExportFormat.PNG to "PNG"
                         )
                         formats.forEach { (fmt, label) ->
                             val isSelected = exportFormat == fmt
@@ -586,10 +587,20 @@ fun PassportGridScreen(
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
+                    }
+
+                    if (exportFormat == ExportFormat.PNG) {
+                        Text(
+                            text = "Lossless PNG (size varies)",
+                            fontSize = 12.sp,
+                            color = colors.textTertiary
+                        )
                     }
                 }
             }

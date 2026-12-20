@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import com.saaddev.safeid.data.model.ExportFormat
 import com.saaddev.safeid.data.model.GridCopies
 import com.saaddev.safeid.data.model.PaperSheetSize
 import com.saaddev.safeid.data.model.PassportStandard
@@ -113,7 +114,7 @@ object PassportGridEngine {
     }
 
     /**
-     * Generates the full 300 DPI printable sheet and saves it to cache as JPG or PDF.
+     * Generates the full 300 DPI printable sheet and saves it to cache as PDF, JPG, or PNG.
      */
     suspend fun generatePrintSheet(
         context: Context,
@@ -122,7 +123,7 @@ object PassportGridEngine {
         paperSize: PaperSheetSize,
         copies: GridCopies,
         showCutGuides: Boolean,
-        exportAsPdf: Boolean,
+        format: ExportFormat = ExportFormat.JPG,
         baseFileName: String? = null
     ): PassportGridResult = withContext(Dispatchers.IO) {
         val sheetW = paperSize.widthPx
@@ -145,24 +146,34 @@ object PassportGridEngine {
         )
 
         val exportDir = File(context.cacheDir, "safeid_exports").apply { mkdirs() }
-        val savedFile: File
-        if (exportAsPdf) {
-            val fileName = if (baseFileName != null) "$baseFileName.pdf" else "SafeID_PassportGrid_${System.currentTimeMillis()}.pdf"
-            savedFile = File(exportDir, fileName)
-            val pdfDocument = PdfDocument()
-            val pageInfo = PdfDocument.PageInfo.Builder(sheetW, sheetH, 1).create()
-            val page = pdfDocument.startPage(pageInfo)
-            page.canvas.drawBitmap(fullSheetBitmap, 0f, 0f, null)
-            pdfDocument.finishPage(page)
-            FileOutputStream(savedFile).use { out ->
-                pdfDocument.writeTo(out)
-            }
-            pdfDocument.close()
+        val fileName = if (baseFileName != null) {
+            "$baseFileName.${format.extension}"
         } else {
-            val fileName = if (baseFileName != null) "$baseFileName.jpg" else "SafeID_PassportGrid_${System.currentTimeMillis()}.jpg"
-            savedFile = File(exportDir, fileName)
-            FileOutputStream(savedFile).use { out ->
-                fullSheetBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+            "SafeID_PassportGrid_${System.currentTimeMillis()}.${format.extension}"
+        }
+        val savedFile = File(exportDir, fileName)
+
+        when (format) {
+            ExportFormat.PDF -> {
+                val pdfDocument = PdfDocument()
+                val pageInfo = PdfDocument.PageInfo.Builder(sheetW, sheetH, 1).create()
+                val page = pdfDocument.startPage(pageInfo)
+                page.canvas.drawBitmap(fullSheetBitmap, 0f, 0f, null)
+                pdfDocument.finishPage(page)
+                FileOutputStream(savedFile).use { out ->
+                    pdfDocument.writeTo(out)
+                }
+                pdfDocument.close()
+            }
+            ExportFormat.JPG -> {
+                FileOutputStream(savedFile).use { out ->
+                    fullSheetBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                }
+            }
+            ExportFormat.PNG -> {
+                FileOutputStream(savedFile).use { out ->
+                    fullSheetBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
             }
         }
 

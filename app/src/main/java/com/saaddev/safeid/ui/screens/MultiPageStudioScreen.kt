@@ -937,6 +937,12 @@ fun MultiPageStudioScreen(
                         color = colors.textPrimary
                     )
 
+                    Text(
+                        text = "Multi-page bundles export as PDF",
+                        fontSize = 12.sp,
+                        color = colors.textTertiary
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeID — Legal Documents</title>
+  <style>
+    :root {
+      --bg-primary: #F8F9FA;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #F1F3F5;
+      --border: #E5E7EB;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --text-tertiary: #9CA3AF;
+      --accent: #111827;
+      --on-accent: #FFFFFF;
+      --dot: #16A34A;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #0B0D10;
+        --bg-elevated: #14171D;
+        --bg-subtle: #1C2028;
+        --border: #242933;
+        --text-primary: #F3F4F6;
+        --text-secondary: #9CA3AF;
+        --text-tertiary: #6B7280;
+        --accent: #F3F4F6;
+        --on-accent: #0B0D10;
+        --dot: #4ADE80;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 20px 64px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--dot);
+      flex-shrink: 0;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .card h2 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .chevron {
+      font-size: 20px;
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">SafeID</div>
+      <div class="subtitle">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Legal Information &amp; Policies &bull; Effective December 2026</span>
+      </div>
+    </header>
+
+    <main class="card-list">
+      <a class="card" href="privacy-policy.html">
+        <div>
+          <h2>Privacy Policy</h2>
+          <p>How SafeID processes documents strictly on-device, strips metadata, handles temporary cache, and discloses Google AdMob usage.</p>
+        </div>
+        <span class="chevron" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a class="card" href="terms.html">
+        <div>
+          <h2>Terms of Service</h2>
+          <p>Conditions for using SafeID, user responsibilities for edited documents, intellectual property, and limitations of liability.</p>
+        </div>
+        <span class="chevron" aria-hidden="true">&rsaquo;</span>
+      </a>
+
+      <a class="card" href="disclaimer.html">
+        <div>
+          <h2>Disclaimer</h2>
+          <p>Independent utility notice confirming SafeID has no affiliation with or endorsement from any government or ID-issuing authority.</p>
+        </div>
+        <span class="chevron" aria-hidden="true">&rsaquo;</span>
+      </a>
+    </main>
+
+    <footer>
+      <span>SaadDev Labs &bull; SafeID (com.saaddev.safeid)</span>
+      <span>Contact: saaddevlabs@gmail.com</span>
+    </footer>
+  </div>
+</body>
+</html>

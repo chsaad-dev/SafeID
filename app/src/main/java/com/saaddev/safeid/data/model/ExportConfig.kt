@@ -3,8 +3,9 @@ package com.saaddev.safeid.data.model
 import android.net.Uri
 
 enum class ExportFormat(val displayName: String, val extension: String, val mimeType: String) {
+    PDF("PDF Document", "pdf", "application/pdf"),
     JPG("JPG Image", "jpg", "image/jpeg"),
-    PDF("PDF Document", "pdf", "application/pdf")
+    PNG("PNG Image", "png", "image/png")
 }
 
 enum class TargetSize(val label: String, val maxKb: Int?) {

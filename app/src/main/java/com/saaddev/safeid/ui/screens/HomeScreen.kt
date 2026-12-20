@@ -121,7 +121,8 @@ fun HomeScreen(
     onFrontBackDocumentsSelected: (frontUri: Uri, backUri: Uri) -> Unit,
     onMultiPageBundleSelected: (List<Uri>) -> Unit = {},
     onPassportPhotoSelected: (Uri) -> Unit = {},
-    onQuickPresetSelected: (Uri, String, String?) -> Unit = { uri, _, _ -> onSingleDocumentSelected(uri) }
+    onQuickPresetSelected: (Uri, String, String?) -> Unit = { uri, _, _ -> onSingleDocumentSelected(uri) },
+    onOpenLegalDocument: (LegalDocumentType) -> Unit = {}
 ) {
     val context = LocalContext.current
     val colors = SafeIdTheme.colors
@@ -616,6 +617,53 @@ fun HomeScreen(
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
             )
+
+            // Minimal Legal Footer Row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Privacy Policy",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textTertiary,
+                    modifier = Modifier
+                        .clickable { onOpenLegalDocument(LegalDocumentType.PRIVACY_POLICY) }
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                )
+                Text(
+                    text = "•",
+                    fontSize = 12.sp,
+                    color = colors.textTertiary
+                )
+                Text(
+                    text = "Terms",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textTertiary,
+                    modifier = Modifier
+                        .clickable { onOpenLegalDocument(LegalDocumentType.TERMS) }
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                )
+                Text(
+                    text = "•",
+                    fontSize = 12.sp,
+                    color = colors.textTertiary
+                )
+                Text(
+                    text = "Disclaimer",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textTertiary,
+                    modifier = Modifier
+                        .clickable { onOpenLegalDocument(LegalDocumentType.DISCLAIMER) }
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                )
+            }
         }
     }
 

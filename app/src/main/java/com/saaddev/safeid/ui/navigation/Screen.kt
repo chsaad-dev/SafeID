@@ -7,5 +7,8 @@ sealed class Screen(val route: String) {
     object MultiPageStudio : Screen("multi_page_studio")
     object PassportGrid : Screen("passport_grid")
     object ExportShare : Screen("export_share")
+    object LegalDocument : Screen("legal/{docType}") {
+        fun createRoute(docType: String): String = "legal/$docType"
+    }
 }
 
